@@ -15,6 +15,8 @@ class AppTextField extends StatelessWidget {
   final FocusNode? focusNode;
   final void Function(String)? onFieldSubmitted;
   final TextCapitalization textCapitalization;
+  final int? maxLines;
+  final int? minLines;
 
   const AppTextField({
     super.key,
@@ -31,6 +33,8 @@ class AppTextField extends StatelessWidget {
     this.focusNode,
     this.onFieldSubmitted,
     this.textCapitalization = TextCapitalization.none,
+    this.maxLines = 1,
+    this.minLines,
   });
 
   @override
@@ -45,6 +49,8 @@ class AppTextField extends StatelessWidget {
       textInputAction: textInputAction,
       onFieldSubmitted: onFieldSubmitted,
       textCapitalization: textCapitalization,
+      maxLines: obscureText ? 1 : maxLines,
+      minLines: minLines,
       autovalidateMode: AutovalidateMode.onUserInteraction,
       style: const TextStyle(fontSize: 15),
       cursorColor: const Color(0xFF00F0FF),

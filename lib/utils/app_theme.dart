@@ -59,14 +59,6 @@ class AppTheme {
     colors: [Color(0xFF00FFA3), Color(0xFF00C2FF)],
   );
 
-  /// Subtle radial vignette used behind hero sections.
-  static const RadialGradient ambientGlow = RadialGradient(
-    center: Alignment.topCenter,
-    radius: 1.1,
-    colors: [Color(0x4000F0FF), Color(0x000A0A0F)],
-    stops: [0.0, 1.0],
-  );
-
   static ThemeData get themeData {
     return ThemeData(
       useMaterial3: true,

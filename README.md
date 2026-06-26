@@ -1,68 +1,95 @@
-# 🌃 Student Hub — Flutter Multi-Screen App
+# 🌃 Student Hub — Flutter Multi-Screen App with REST API CRUD
 
-A modern **dark-mode** Flutter application with **neon accents**, featuring user authentication, real-time form validation, and clean architecture. Built as part of a Mobile App Development assignment.
+A modern **dark-mode** Flutter application with **neon accents**, featuring user authentication, real-time form validation, clean architecture, and now full **REST API CRUD** integration with [JSONPlaceholder](https://jsonplaceholder.typicode.com/). Built across two assignments for a Mobile App Development course.
 
 > **Student Name:** _Your Name Here_
 > **Student ID:** _Your ID Here_
 > **Course:** Mobile App Development
+> **Branch:** `feature/course-api-integration`
 
 ---
 
 ## ✨ Features
 
-- 🔐 **Registration** with First Name, Last Name, Email, Gender (dropdown) and a secure password
+### Assignment 1 (auth + navigation)
+- 🔐 **Registration** with First Name, Last Name, Email, Gender (dropdown), and a secure password
 - 🔍 **Real-time validation** — live password rule checklist, live error messages, submit button disabled until the form is valid
 - 👁️ **Show / hide password** toggle on Login and Registration screens
 - ✅ **Remember Me** — session email persists across app restarts via `SharedPreferences`
-- 🏠 **Dashboard** with user name, avatar placeholder (initials), and a tappable list of subjects
+- 🏠 **Dashboard** with user name, avatar placeholder (initials), and a tappable list of enrolled subjects
 - 📚 **Detail Screen** with a banner image, course description, schedule, and location
 - 🚪 **Logout** confirmation dialog returns the user to the Login screen
 - 🌌 **Dark mode + neon UI** — cyan / magenta / green glows on a near-black background
 
+### Assignment 2 (REST API CRUD) — NEW in this branch
+- 🌐 **Fetch** a list of courses from the JSONPlaceholder API on screen load
+- ➕ **Add** a new course via `POST` and have it appear immediately in the list
+- ✏️ **Edit** an existing course — the form pre-fills with current data, then sends `PUT`
+- 🗑️ **Delete** a course with a confirmation dialog before the `DELETE` request fires
+- ⏳ **Loading**, ✅ **success** and ⚠️ **error** states all handled with dedicated UI
+- 🔄 **Pull-to-refresh** to refetch the list at any time
+- 🧰 **Clean separation** — all HTTP work lives in `CourseService`; UI never imports `http`
+
 ---
 
-## 🎨 Design
+## 🌐 API Used
 
-The visual identity is:
+This project uses **[JSONPlaceholder](https://jsonplaceholder.typicode.com/)** — a free fake REST API for testing and development.
 
-- **Background:** deep near-black (`#0A0A0F`) with soft elevated surfaces
-- **Primary:** electric cyan (`#00F0FF`)
-- **Accent:** neon magenta (`#FF2D95`)
-- **Highlights:** neon green for success, neon purple for the brand gradient
-- **Hero gradient:** cyan → purple → magenta sweep
-- **Glow shadows:** every primary action is wrapped in a soft neon halo
+- **Base URL:** `https://jsonplaceholder.typicode.com`
+- **Resource:** `/posts` (treated as courses — `title` → course title, `body` → description)
+- **Official documentation followed:** [https://jsonplaceholder.typicode.com/guide](https://jsonplaceholder.typicode.com/guide)
 
-Decorative orbs blur in the background of the auth screens to give the dark UI depth without being distracting.
+### Endpoints used
+
+| Operation | Method | Endpoint | Implemented in |
+|---|---|---|---|
+| Read all | `GET` | `/posts` | `CourseService.fetchCourses()` |
+| Read one | `GET` | `/posts/{id}` | `CourseService.fetchCourse()` |
+| Create | `POST` | `/posts` | `CourseService.createCourse()` |
+| Update | `PUT` | `/posts/{id}` | `CourseService.updateCourse()` |
+| Delete | `DELETE` | `/posts/{id}` | `CourseService.deleteCourse()` |
+
+### Important note about JSONPlaceholder
+
+JSONPlaceholder **fakes** all mutating operations — `POST`, `PUT`, and `DELETE` return realistic responses but **do not actually persist on the server**. So after a `POST`, a follow-up `GET` won't include the new resource.
+
+To give the user a coherent experience, `CourseController` maintains an authoritative **local list** of courses and applies confirmed mutations to it. This is the standard pattern when working with JSONPlaceholder for CRUD demos.
 
 ---
 
 ## 🏗️ Architecture
 
-Clean separation of concerns:
+Clean separation of concerns, with API logic isolated from UI:
 
 ```
 lib/
-├── main.dart                 # App entry, provider setup
+├── main.dart                       # App entry, MultiProvider setup
 ├── models/
-│   └── user.dart             # User model with toJson / fromJson
+│   ├── user.dart                   # Auth user model
+│   └── course.dart                 # Course model (maps to /posts schema)
 ├── enums/
-│   └── app_enums.dart        # Gender, AuthState, SubjectType
+│   └── app_enums.dart              # Gender, AuthState, SubjectType, LoadState
 ├── validators/
-│   └── validators.dart       # Reusable Validators class (UI-independent)
+│   └── validators.dart             # Reusable Validators class (UI-independent)
 ├── services/
-│   └── auth_service.dart     # Persistence layer (SharedPreferences)
+│   ├── auth_service.dart           # SharedPreferences persistence
+│   └── course_service.dart         # HTTP layer — JSONPlaceholder API calls
 ├── controllers/
-│   └── auth_controller.dart  # Business logic (ChangeNotifier)
+│   ├── auth_controller.dart        # Auth business logic (ChangeNotifier)
+│   └── course_controller.dart      # CRUD state management (ChangeNotifier)
 ├── widgets/
-│   ├── app_text_field.dart   # Reusable styled text field
-│   ├── neon_button.dart      # Neon-gradient CTA button
-│   ├── neon_background.dart  # Glowing orb backdrop
+│   ├── app_text_field.dart         # Reusable styled text field
+│   ├── neon_button.dart            # Neon-gradient CTA button
+│   ├── neon_background.dart        # Glowing orb backdrop
 │   └── password_rule_row.dart
 └── screens/
     ├── registration_screen.dart
     ├── login_screen.dart
-    ├── dashboard_screen.dart
-    └── detail_screen.dart
+    ├── dashboard_screen.dart       # Updated with "Browse Online Courses" entry
+    ├── detail_screen.dart
+    ├── courses_screen.dart         # NEW — CRUD list with loading/error/success states
+    └── course_form_screen.dart     # NEW — shared Add / Edit form
 ```
 
 ### Layer responsibilities
@@ -72,7 +99,7 @@ lib/
 | **Screens** | UI only — no business logic, no direct service calls |
 | **Widgets** | Reusable, presentational building blocks |
 | **Controllers** | Hold state, expose actions, notify listeners — UI talks here |
-| **Services** | I/O and persistence — controllers talk here |
+| **Services** | I/O and persistence (HTTP, SharedPreferences) — controllers talk here |
 | **Validators** | Pure functions; trivially unit-testable |
 | **Enums / Models** | Plain data types |
 
@@ -89,8 +116,21 @@ State management is handled with `provider` + `ChangeNotifier`.
 | Gender | Required (dropdown) |
 | Password | ≥ 6 characters · at least 1 uppercase · at least 1 special character |
 | Confirm Password | Must match the password |
+| Course Title | Required · ≥ 3 characters |
+| Course Description | Required · ≥ 10 characters |
 
-The Registration screen renders a **live checklist** that ticks each rule in neon green as the user types, and the **submit button stays disabled** until the entire form is valid.
+---
+
+## 🔄 State Handling for API Calls
+
+The `CourseController` exposes a generic `LoadState` enum (`idle / loading / success / error`) for the list, plus a separate `isMutating` flag for in-flight create/update/delete calls. The UI maps these to:
+
+- **Loading** → centered glowing spinner with "Fetching courses..." label
+- **Error** → error icon + message + **Try again** button that retries the request
+- **Success** → list with cards, FAB for add, edit/delete per card
+- **Mutating** → thin neon progress bar at the top of the list (non-blocking)
+
+Errors are surfaced via `SnackBar` for mutations, and via the inline error view for the initial fetch.
 
 ---
 
@@ -100,19 +140,24 @@ The Registration screen renders a **live checklist** that ticks each rule in neo
 
 - Flutter SDK `>=3.3.0`
 - Dart `>=3.3.0`
-- Android Studio / VS Code with the Flutter extension
+- VS Code (with Flutter extension) or Android Studio
+- A device, emulator, or Chrome for testing
 
 ### Run the project
 
 ```bash
-# Clone
+# Clone and switch to the API integration branch
 git clone https://github.com/<your-username>/student_hub.git
 cd student_hub
+git checkout feature/course-api-integration
 
 # Install dependencies
 flutter pub get
 
-# Run on a connected device or emulator
+# Run on Chrome (fastest)
+flutter run -d chrome
+
+# Or run on a connected device / emulator
 flutter run
 ```
 
@@ -120,7 +165,6 @@ flutter run
 
 ```bash
 flutter build apk            # Android
-flutter build ios            # iOS (on macOS)
 flutter build web            # Web
 ```
 
@@ -132,6 +176,7 @@ flutter build web            # Web
 |---|---|
 | [`provider`](https://pub.dev/packages/provider) | Lightweight state management |
 | [`shared_preferences`](https://pub.dev/packages/shared_preferences) | Persists registered users & remembered email |
+| [`http`](https://pub.dev/packages/http) | REST API calls to JSONPlaceholder |
 | [`flutter_lints`](https://pub.dev/packages/flutter_lints) | Recommended Dart lints |
 
 ---
@@ -140,35 +185,43 @@ flutter build web            # Web
 
 > Replace these placeholders with real screenshots after running the app.
 
-| Login | Registration | Dashboard | Detail |
-|---|---|---|---|
-| _screenshot_ | _screenshot_ | _screenshot_ | _screenshot_ |
+### Authentication & Dashboard
+| Login | Registration | Dashboard |
+|---|---|---|
+| _screenshot_ | _screenshot_ | _screenshot_ |
+
+### CRUD Flow
+| Courses (loading) | Courses (loaded) | Add course | Edit course | Delete confirm |
+|---|---|---|---|---|
+| _screenshot_ | _screenshot_ | _screenshot_ | _screenshot_ | _screenshot_ |
 
 To add screenshots:
 1. Run the app, capture screenshots from your emulator / device.
 2. Save them in a `screenshots/` folder at the project root.
-3. Reference them here, e.g. `![Login](screenshots/login.png)`.
+3. Reference them here, e.g. `![Courses](screenshots/courses.png)`.
 
 ---
 
-## 🧪 Walkthrough
+## 🧪 CRUD Walkthrough
 
-1. Launch the app — you land on the **Login screen**.
-2. Tap **Sign Up** to go to the **Registration screen**.
-3. Fill in the form — watch the password rules turn neon green as you satisfy them.
-4. The **Create Account** button is disabled (faded out) until everything is valid.
-5. On successful registration, you're sent back to Login with a green success toast.
-6. Log in with the same credentials. Tick **Remember me** to prefill the email on next launch.
-7. The **Dashboard** shows your name, avatar initials, and 3 subjects with neon-tinted icons.
-8. Tap a subject to open the **Detail screen** with a glowing banner, description and schedule.
-9. Tap the **logout icon** to return to Login.
+1. **Log in** → from the Dashboard, tap the **Online Courses** card at the top.
+2. **Read** → the screen shows a loading spinner, then renders 15 courses fetched live from `https://jsonplaceholder.typicode.com/posts`.
+3. **Create** → tap the floating **+** button → fill out title and description → tap **Create Course**. A `POST` request is sent, and the new course appears at the top of the list with a success toast.
+4. **Update** → tap the ✏️ icon on any card → the form opens **pre-filled** with that course's data → edit and tap **Save Changes**. A `PUT` request is sent.
+5. **Delete** → tap the 🗑 icon → confirm in the dialog → a `DELETE` request is sent and the card animates out.
+6. **Refresh** → pull down the list, or tap the refresh icon in the app bar to refetch.
+7. **Errors** → temporarily disable your internet and tap retry to see the error state.
 
 ---
 
-## 📝 Notes
+## 🌿 Branch Strategy
 
-- This is an **offline-only** demo — registered users are stored locally with `SharedPreferences`. In a production app you'd swap `AuthService` for a real backend.
-- The codebase is intentionally small and readable to demonstrate clean architecture rather than over-engineering.
+| Branch | Contents |
+|---|---|
+| `main` | Assignment 1: Auth, validation, navigation, dashboard, detail |
+| `feature/course-api-integration` | Assignment 2: REST API CRUD layered on top |
+
+The CRUD work is on `feature/course-api-integration` per the assignment brief. To submit, ensure this branch is pushed to GitHub.
 
 ---
 

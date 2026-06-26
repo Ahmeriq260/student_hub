@@ -9,7 +9,7 @@ enum Gender {
   const Gender(this.label);
 }
 
-/// Authentication state for the controller layer.
+/// Authentication state for the auth controller.
 enum AuthState {
   initial,
   loading,
@@ -18,7 +18,7 @@ enum AuthState {
   error,
 }
 
-/// Subjects offered in the dashboard.
+/// Subjects offered in the dashboard (the original hardcoded list from v1).
 enum SubjectType {
   mobileAppDev(
     'Mobile App Development',
@@ -50,4 +50,12 @@ enum SubjectType {
     this.schedule,
     this.location,
   );
+}
+
+/// Generic load state for any async data operation (used by CourseController).
+enum LoadState {
+  idle,
+  loading,
+  success,
+  error,
 }

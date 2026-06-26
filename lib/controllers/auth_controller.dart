@@ -4,9 +4,6 @@ import '../models/user.dart';
 import '../services/auth_service.dart';
 
 /// Controller that owns authentication state and business logic.
-///
-/// UI widgets observe this via ChangeNotifier and never talk to the service
-/// directly — keeping a clean separation between presentation and logic.
 class AuthController extends ChangeNotifier {
   AuthController(this._service);
 
@@ -21,7 +18,6 @@ class AuthController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isLoading => _state == AuthState.loading;
 
-  /// Attempt to register a new user. Returns true on success.
   Future<bool> register(User user) async {
     _setState(AuthState.loading);
     try {
@@ -40,7 +36,6 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Attempt to log in. On success, persists remembered email if requested.
   Future<bool> login({
     required String email,
     required String password,

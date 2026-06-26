@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../controllers/auth_controller.dart';
 import '../enums/app_enums.dart';
 import '../utils/app_theme.dart';
+import 'courses_screen.dart';
 import 'detail_screen.dart';
 import 'login_screen.dart';
 
@@ -50,7 +51,7 @@ class DashboardScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // Header with neon gradient and glow
+            // Header
             Container(
               decoration: const BoxDecoration(
                 gradient: AppTheme.neonGradient,
@@ -103,7 +104,6 @@ class DashboardScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      // Avatar placeholder with initials
                       Container(
                         width: 66,
                         height: 66,
@@ -177,11 +177,20 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
 
-            // Subjects list
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                 children: [
+                  // Browse Online Courses entry point (NEW in v1.1)
+                  _BrowseCoursesCard(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const CoursesScreen()),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Your enrolled subjects
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 14),
                     child: Row(
@@ -211,6 +220,112 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Hero entry point card for the new CRUD courses screen.
+class _BrowseCoursesCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _BrowseCoursesCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF1C1C28),
+                Color(0xFF14141C),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppTheme.neonCyan.withOpacity(0.4),
+              width: 1.2,
+            ),
+            boxShadow: AppTheme.glow(AppTheme.neonCyan, intensity: 0.25),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.neonGradient,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: AppTheme.glow(AppTheme.neonCyan, intensity: 0.5),
+                ),
+                child: const Icon(
+                  Icons.cloud_outlined,
+                  color: Color(0xFF001318),
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          'Online Courses',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.neonGreen.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            'API',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.neonGreen,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Browse, add, edit and delete courses',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: AppTheme.neonCyan,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 
-/// Decorative background with soft neon orbs — used behind auth screens
-/// to give the dark UI depth without being distracting.
+/// Decorative background with soft neon orbs — used behind auth screens.
 class NeonBackground extends StatelessWidget {
   final Widget child;
   const NeonBackground({super.key, required this.child});
@@ -13,35 +12,23 @@ class NeonBackground extends StatelessWidget {
       color: AppTheme.background,
       child: Stack(
         children: [
-          // Top-left cyan glow
           Positioned(
             top: -120,
             left: -100,
             child: _Orb(
-              color: AppTheme.neonCyan,
-              size: 320,
-              opacity: 0.18,
-            ),
+                color: AppTheme.neonCyan, size: 320, opacity: 0.18),
           ),
-          // Bottom-right magenta glow
           Positioned(
             bottom: -140,
             right: -120,
             child: _Orb(
-              color: AppTheme.neonMagenta,
-              size: 360,
-              opacity: 0.16,
-            ),
+                color: AppTheme.neonMagenta, size: 360, opacity: 0.16),
           ),
-          // Mid purple accent
           Positioned(
             top: 200,
             right: -80,
             child: _Orb(
-              color: AppTheme.neonPurple,
-              size: 220,
-              opacity: 0.12,
-            ),
+                color: AppTheme.neonPurple, size: 220, opacity: 0.12),
           ),
           child,
         ],

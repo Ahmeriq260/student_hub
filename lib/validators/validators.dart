@@ -73,6 +73,26 @@ class Validators {
     return null;
   }
 
+  /// Validates a course title (min 3 characters).
+  static String? courseTitle(String? value) {
+    final emptyCheck = required(value, fieldName: 'Title');
+    if (emptyCheck != null) return emptyCheck;
+    if (value!.trim().length < 3) {
+      return 'Title must be at least 3 characters';
+    }
+    return null;
+  }
+
+  /// Validates a course description (min 10 characters).
+  static String? courseDescription(String? value) {
+    final emptyCheck = required(value, fieldName: 'Description');
+    if (emptyCheck != null) return emptyCheck;
+    if (value!.trim().length < 10) {
+      return 'Description must be at least 10 characters';
+    }
+    return null;
+  }
+
   /// Granular password rule checks (used to render the live checklist UI).
   static bool hasMinLength(String value) => value.length >= 6;
   static bool hasUppercase(String value) => value.contains(RegExp(r'[A-Z]'));

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'controllers/auth_controller.dart';
+import 'controllers/course_controller.dart';
 import 'screens/login_screen.dart';
 import 'services/auth_service.dart';
+import 'services/course_service.dart';
 import 'utils/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Match the dark theme on the status bar / nav bar.
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -23,8 +24,13 @@ class StudentHubApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AuthController(AuthService()),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthController(AuthService())),
+        ChangeNotifierProvider(
+          create: (_) => CourseController(CourseService()),
+        ),
+      ],
       child: MaterialApp(
         title: 'Student Hub',
         debugShowCheckedModeBanner: false,

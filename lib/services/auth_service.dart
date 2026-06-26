@@ -3,14 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 
 /// Persists registered users and remembered sessions using SharedPreferences.
-///
-/// In a real app this would be a backend; for this assignment we simulate
-/// persistence locally so the "Remember Me" feature genuinely survives restart.
 class AuthService {
   static const _kUsersKey = 'registered_users';
   static const _kRememberedEmailKey = 'remembered_email';
 
-  /// Save a newly registered user. Returns false if email is already taken.
   Future<bool> registerUser(User user) async {
     final prefs = await SharedPreferences.getInstance();
     final users = await _getAllUsers();
@@ -26,7 +22,6 @@ class AuthService {
     return true;
   }
 
-  /// Returns the matching user if credentials are valid, otherwise null.
   Future<User?> login(String email, String password) async {
     final users = await _getAllUsers();
     try {
@@ -40,7 +35,6 @@ class AuthService {
     }
   }
 
-  /// Persist the remembered email so the login screen can prefill it.
   Future<void> setRememberedEmail(String? email) async {
     final prefs = await SharedPreferences.getInstance();
     if (email == null || email.isEmpty) {

@@ -45,7 +45,6 @@ class DetailScreen extends StatelessWidget {
       backgroundColor: AppTheme.background,
       body: CustomScrollView(
         slivers: [
-          // Banner with glowing subject icon as the placeholder image
           SliverAppBar(
             expandedHeight: 260,
             pinned: true,
@@ -56,7 +55,6 @@ class DetailScreen extends StatelessWidget {
                 decoration: BoxDecoration(gradient: _bannerGradient),
                 child: Stack(
                   children: [
-                    // Subtle dark scrim at edges
                     Positioned.fill(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -71,7 +69,6 @@ class DetailScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Decorative orbs
                     Positioned(
                       top: -40,
                       right: -40,
@@ -122,7 +119,6 @@ class DetailScreen extends StatelessWidget {
               ),
             ),
           ),
-
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -159,8 +155,6 @@ class DetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-
-                  // Description
                   _SectionTitle('Course Description', accent: _accent),
                   const SizedBox(height: 10),
                   Text(
@@ -172,8 +166,6 @@ class DetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 28),
-
-                  // Schedule
                   _SectionTitle('Schedule', accent: _accent),
                   const SizedBox(height: 12),
                   _InfoTile(

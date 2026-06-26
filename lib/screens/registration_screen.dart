@@ -134,7 +134,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Header logo
                   Container(
                     width: 68,
                     height: 68,
@@ -206,7 +205,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Gender dropdown
                   DropdownButtonFormField<Gender>(
                     value: _selectedGender,
                     dropdownColor: AppTheme.surfaceElevated,
@@ -253,7 +251,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  // Live password rules
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
