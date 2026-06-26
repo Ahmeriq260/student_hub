@@ -51,7 +51,6 @@ class DashboardScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             Container(
               decoration: const BoxDecoration(
                 gradient: AppTheme.neonGradient,
@@ -181,7 +180,6 @@ class DashboardScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                 children: [
-                  // Browse Online Courses entry point (NEW in v1.1)
                   _BrowseCoursesCard(
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -190,7 +188,6 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 28),
 
-                  // Your enrolled subjects
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 14),
                     child: Row(
@@ -226,7 +223,6 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-/// Hero entry point card for the new CRUD courses screen.
 class _BrowseCoursesCard extends StatelessWidget {
   final VoidCallback onTap;
   const _BrowseCoursesCard({required this.onTap});
@@ -310,7 +306,7 @@ class _BrowseCoursesCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Browse, add, edit and delete courses',
+                      'Browse, add, edit and delete courses · works offline',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppTheme.textSecondary,

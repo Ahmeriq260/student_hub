@@ -1,169 +1,276 @@
 import 'package:flutter/foundation.dart';
 import '../enums/app_enums.dart';
 import '../models/course.dart';
-import '../services/course_service.dart';
+import '../repositories/course_repository.dart';
+import '../services/course_api_service.dart';
 
-/// Controller for the course CRUD screens.
+/// State manager for the courses screen.
 ///
-/// Holds the in-memory list of courses and exposes load/create/update/delete
-/// actions. Tracks a generic [LoadState] for the initial fetch and a separate
-/// `isMutating` flag for create/update/delete operations.
+/// Talks ONLY to [CourseRepository] — never to the API service or local
+/// storage directly. Owns:
+/// - the current visible list ([courses]) and an unfiltered version
+/// - the list status ([status])
+/// - search state ([searchQuery])
+/// - data source ([dataSource]) so the UI can show an offline banner
+/// - last sync time
+/// - a per-mutation `isMutating` flag for in-flight create/update/delete
 ///
-/// JSONPlaceholder fakes mutations server-side, so we keep an authoritative
-/// local list and apply changes optimistically once the API confirms success.
-/// Without this, refetching would discard every change the user made.
+/// **Optimistic updates with rollback:**
+/// For create / update / delete, the in-memory list is changed FIRST and
+/// notified to the UI; only then does the repository call go out. On
+/// failure the previous state is restored and an error message surfaces.
 class CourseController extends ChangeNotifier {
-  CourseController(this._service);
+  CourseController(this._repository);
 
-  final CourseService _service;
+  final CourseRepository _repository;
 
-  LoadState _loadState = LoadState.idle;
-  List<Course> _courses = [];
+  // ── List state ────────────────────────────────────────────────────────
+  CourseListStatus _status = CourseListStatus.idle;
+  List<Course> _allCourses = const [];
+  String _searchQuery = '';
+  DataSource _dataSource = DataSource.none;
+  DateTime? _lastSync;
   String? _errorMessage;
+  String? _warningMessage;
+
+  // ── Mutation state ────────────────────────────────────────────────────
   bool _isMutating = false;
 
-  // For locally-created courses (since JSONPlaceholder always returns id=101
-  // for any POST), we generate our own ids starting above the real dataset.
+  // Local id counter for newly created courses (kept above the API's range).
   int _nextLocalId = 1000;
 
-  LoadState get loadState => _loadState;
-  List<Course> get courses => List.unmodifiable(_courses);
+  // ── Getters ───────────────────────────────────────────────────────────
+  CourseListStatus get status => _status;
+  String get searchQuery => _searchQuery;
+  DataSource get dataSource => _dataSource;
+  DateTime? get lastSync => _lastSync;
   String? get errorMessage => _errorMessage;
+  String? get warningMessage => _warningMessage;
   bool get isMutating => _isMutating;
-  bool get isLoading => _loadState == LoadState.loading;
-  bool get hasError => _loadState == LoadState.error;
+  bool get isLoading => _status == CourseListStatus.loading;
+  bool get hasError => _status == CourseListStatus.error;
+  bool get isFromCache => _dataSource == DataSource.cache;
+  bool get hasData => _allCourses.isNotEmpty;
+  int get totalCount => _allCourses.length;
 
-  /// Initial load. By default we limit to 15 courses so the list is browsable.
-  Future<void> loadCourses({int limit = 15, bool force = false}) async {
-    // Skip if we already have data and aren't being asked to refresh.
-    if (!force && _loadState == LoadState.success && _courses.isNotEmpty) {
-      return;
-    }
-    _setLoadState(LoadState.loading);
+  /// The list the UI should render. Applies the current search filter; falls
+  /// back to the unfiltered list when the query is blank.
+  List<Course> get courses {
+    if (_searchQuery.trim().isEmpty) return List.unmodifiable(_allCourses);
+    final q = _searchQuery.toLowerCase().trim();
+    return _allCourses
+        .where((c) =>
+            c.title.toLowerCase().contains(q) ||
+            c.description.toLowerCase().contains(q))
+        .toList(growable: false);
+  }
+
+  /// Whether the search has produced zero results (distinct from "no data at all").
+  bool get hasSearchNoMatches =>
+      _searchQuery.trim().isNotEmpty &&
+      _allCourses.isNotEmpty &&
+      courses.isEmpty;
+
+  // ── Public actions ────────────────────────────────────────────────────
+
+  /// Initial / subsequent load. Idempotent — does nothing if data already
+  /// loaded unless [force] is true.
+  Future<void> load({bool force = false}) async {
+    if (!force && _allCourses.isNotEmpty) return;
+
+    _warningMessage = null;
+    _errorMessage = null;
+    _setStatus(CourseListStatus.loading);
+
     try {
-      _courses = await _service.fetchCourses(limit: limit);
-      _errorMessage = null;
-      _setLoadState(LoadState.success);
+      final result = await _repository.getCourses(forceRefresh: force);
+      _allCourses = List.of(result.courses);
+      _dataSource = result.source;
+      _lastSync = result.lastSync;
+      _warningMessage = result.warning;
+      _nextLocalId = _calcNextLocalId();
+      _setStatus(_allCourses.isEmpty
+          ? CourseListStatus.empty
+          : CourseListStatus.success);
     } on ApiException catch (e) {
       _errorMessage = e.message;
-      _setLoadState(LoadState.error);
+      _setStatus(CourseListStatus.error);
     } catch (e) {
-      _errorMessage = 'Something went wrong. Please try again.';
-      _setLoadState(LoadState.error);
+      _errorMessage = 'Something went wrong while loading courses.';
+      _setStatus(CourseListStatus.error);
     }
   }
 
-  /// Pull-to-refresh handler.
-  Future<void> refresh() => loadCourses(force: true);
+  /// Pull-to-refresh.
+  Future<void> refresh() => load(force: true);
 
-  /// Create a new course via POST /posts.
-  /// Returns the created course on success, or null on failure.
-  Future<Course?> addCourse({
+  /// Update the search filter. Does not hit the repository — it's a pure
+  /// client-side filter over the already-loaded list.
+  void setSearchQuery(String query) {
+    if (query == _searchQuery) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearSearch() => setSearchQuery('');
+
+  void dismissWarning() {
+    if (_warningMessage == null) return;
+    _warningMessage = null;
+    notifyListeners();
+  }
+
+  // ── Optimistic CRUD ────────────────────────────────────────────────────
+
+  /// Add a course optimistically. Returns true on confirmed success.
+  Future<bool> addCourse({
     required String title,
     required String description,
   }) async {
+    final tempId = _nextLocalId++;
+    final optimistic = Course(
+      id: tempId,
+      userId: 1,
+      title: title.trim(),
+      description: description.trim(),
+    );
+
+    // Optimistic insert at the top.
+    _allCourses = [optimistic, ..._allCourses];
     _setMutating(true);
+    if (_status != CourseListStatus.success) {
+      _status = CourseListStatus.success;
+    }
+    notifyListeners();
+
     try {
-      final created = await _service.createCourse(
-        title: title.trim(),
-        description: description.trim(),
+      final confirmed = await _repository.createCourse(
+        title: optimistic.title,
+        description: optimistic.description,
+        localId: tempId,
       );
-      // JSONPlaceholder always returns id=101 — replace with a unique local id
-      // so we can edit/delete the new entry independently.
-      final localCourse = created.copyWith(id: _nextLocalId++);
-      _courses.insert(0, localCourse);
-      _errorMessage = null;
+      // Replace the optimistic placeholder with the confirmed entry (same id).
+      final idx = _allCourses.indexWhere((c) => c.id == tempId);
+      if (idx != -1) {
+        final next = List<Course>.of(_allCourses);
+        next[idx] = confirmed;
+        _allCourses = next;
+      }
       _setMutating(false);
-      return localCourse;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      _setMutating(false);
-      return null;
+      return true;
     } catch (e) {
-      _errorMessage = 'Failed to create course. Please try again.';
+      // Rollback: remove the optimistic entry.
+      _allCourses = _allCourses.where((c) => c.id != tempId).toList();
+      _errorMessage = _humanError(e, fallback: 'Failed to create course');
       _setMutating(false);
-      return null;
+      return false;
     }
   }
 
-  /// Update an existing course via PUT /posts/{id}.
-  /// Returns true on success.
+  /// Update a course optimistically. Returns true on confirmed success.
   Future<bool> updateCourse({
     required int id,
     required String title,
     required String description,
   }) async {
-    final index = _courses.indexWhere((c) => c.id == id);
+    final index = _allCourses.indexWhere((c) => c.id == id);
     if (index == -1) return false;
 
+    final original = _allCourses[index];
+    final optimistic = original.copyWith(
+      title: title.trim(),
+      description: description.trim(),
+    );
+
+    // Optimistic replace.
+    final swapped = List<Course>.of(_allCourses);
+    swapped[index] = optimistic;
+    _allCourses = swapped;
     _setMutating(true);
+    notifyListeners();
+
     try {
-      final updated = _courses[index].copyWith(
-        title: title.trim(),
-        description: description.trim(),
-      );
-      // For courses with id > 100 (locally created), skip the network call —
-      // JSONPlaceholder doesn't know that id and would return 500. The local
-      // mutation is still authoritative.
-      if (id <= 100) {
-        await _service.updateCourse(updated);
-      }
-      _courses[index] = updated;
-      _errorMessage = null;
+      await _repository.updateCourse(optimistic);
       _setMutating(false);
       return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      _setMutating(false);
-      return false;
     } catch (e) {
-      _errorMessage = 'Failed to update course. Please try again.';
+      // Rollback to the original snapshot.
+      final restored = List<Course>.of(_allCourses);
+      final i = restored.indexWhere((c) => c.id == id);
+      if (i != -1) restored[i] = original;
+      _allCourses = restored;
+      _errorMessage = _humanError(e, fallback: 'Failed to update course');
       _setMutating(false);
       return false;
     }
   }
 
-  /// Delete a course via DELETE /posts/{id}.
-  /// Returns true on success.
+  /// Delete a course optimistically. Returns true on confirmed success.
   Future<bool> deleteCourse(int id) async {
+    final index = _allCourses.indexWhere((c) => c.id == id);
+    if (index == -1) return false;
+
+    final removed = _allCourses[index];
+
+    // Optimistic remove.
+    _allCourses = _allCourses.where((c) => c.id != id).toList();
     _setMutating(true);
+    // If we just removed the last item, drop to empty state.
+    if (_allCourses.isEmpty) _status = CourseListStatus.empty;
+    notifyListeners();
+
     try {
-      if (id <= 100) {
-        await _service.deleteCourse(id);
-      }
-      _courses.removeWhere((c) => c.id == id);
-      _errorMessage = null;
+      await _repository.deleteCourse(id);
       _setMutating(false);
       return true;
-    } on ApiException catch (e) {
-      _errorMessage = e.message;
-      _setMutating(false);
-      return false;
     } catch (e) {
-      _errorMessage = 'Failed to delete course. Please try again.';
+      // Rollback: re-insert at the original position.
+      final restored = List<Course>.of(_allCourses);
+      final insertAt = index.clamp(0, restored.length);
+      restored.insert(insertAt, removed);
+      _allCourses = restored;
+      _status = CourseListStatus.success;
+      _errorMessage = _humanError(e, fallback: 'Failed to delete course');
       _setMutating(false);
       return false;
     }
   }
 
   void clearError() {
+    if (_errorMessage == null) return;
     _errorMessage = null;
     notifyListeners();
   }
 
-  void _setLoadState(LoadState state) {
-    _loadState = state;
+  // ── Internals ──────────────────────────────────────────────────────────
+
+  int _calcNextLocalId() {
+    if (_allCourses.isEmpty) return 1000;
+    final maxLocal = _allCourses
+        .where((c) => c.isLocalOnly)
+        .map((c) => c.id)
+        .fold<int>(999, (a, b) => a > b ? a : b);
+    return maxLocal + 1;
+  }
+
+  String _humanError(Object e, {required String fallback}) {
+    if (e is ApiException) return e.message;
+    return fallback;
+  }
+
+  void _setStatus(CourseListStatus s) {
+    _status = s;
     notifyListeners();
   }
 
-  void _setMutating(bool value) {
-    _isMutating = value;
+  void _setMutating(bool v) {
+    _isMutating = v;
     notifyListeners();
   }
 
   @override
   void dispose() {
-    _service.dispose();
+    _repository.dispose();
     super.dispose();
   }
 }

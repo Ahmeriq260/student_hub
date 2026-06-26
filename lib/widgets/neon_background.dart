@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 
-/// Decorative background with soft neon orbs — used behind auth screens.
 class NeonBackground extends StatelessWidget {
   final Widget child;
   const NeonBackground({super.key, required this.child});

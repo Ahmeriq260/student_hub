@@ -1,11 +1,7 @@
 /// Reusable validators that return `null` when valid, otherwise an error message.
-///
-/// Keeping validation here keeps UI widgets thin and makes validation logic
-/// trivial to unit test independently.
 class Validators {
   Validators._();
 
-  /// Validates that a field is not empty.
   static String? required(String? value, {String fieldName = 'This field'}) {
     if (value == null || value.trim().isEmpty) {
       return '$fieldName is required';
@@ -13,7 +9,6 @@ class Validators {
     return null;
   }
 
-  /// Validates a name (letters, spaces, hyphens, apostrophes only).
   static String? name(String? value, {String fieldName = 'Name'}) {
     final emptyCheck = required(value, fieldName: fieldName);
     if (emptyCheck != null) return emptyCheck;
@@ -29,7 +24,6 @@ class Validators {
     return null;
   }
 
-  /// Validates email format with a sensible regex.
   static String? email(String? value) {
     final emptyCheck = required(value, fieldName: 'Email');
     if (emptyCheck != null) return emptyCheck;
@@ -43,10 +37,6 @@ class Validators {
     return null;
   }
 
-  /// Validates password rules:
-  /// - At least 6 characters
-  /// - At least 1 uppercase letter
-  /// - At least 1 special character
   static String? password(String? value) {
     final emptyCheck = required(value, fieldName: 'Password');
     if (emptyCheck != null) return emptyCheck;
@@ -63,7 +53,6 @@ class Validators {
     return null;
   }
 
-  /// Validates that confirm password matches the original.
   static String? confirmPassword(String? value, String original) {
     final emptyCheck = required(value, fieldName: 'Confirm password');
     if (emptyCheck != null) return emptyCheck;
@@ -73,7 +62,6 @@ class Validators {
     return null;
   }
 
-  /// Validates a course title (min 3 characters).
   static String? courseTitle(String? value) {
     final emptyCheck = required(value, fieldName: 'Title');
     if (emptyCheck != null) return emptyCheck;
@@ -83,7 +71,6 @@ class Validators {
     return null;
   }
 
-  /// Validates a course description (min 10 characters).
   static String? courseDescription(String? value) {
     final emptyCheck = required(value, fieldName: 'Description');
     if (emptyCheck != null) return emptyCheck;
@@ -93,7 +80,6 @@ class Validators {
     return null;
   }
 
-  /// Granular password rule checks (used to render the live checklist UI).
   static bool hasMinLength(String value) => value.length >= 6;
   static bool hasUppercase(String value) => value.contains(RegExp(r'[A-Z]'));
   static bool hasSpecialChar(String value) =>

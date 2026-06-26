@@ -25,12 +25,10 @@ class Course {
       id: json['id'] as int,
       userId: json['userId'] as int? ?? 1,
       title: json['title'] as String? ?? '',
-      // JSONPlaceholder uses 'body' for description content.
       description: json['body'] as String? ?? '',
     );
   }
 
-  /// Serialise for POST/PUT/PATCH requests — uses the API's field names.
   Map<String, dynamic> toJson() => {
         'id': id,
         'userId': userId,
@@ -38,7 +36,6 @@ class Course {
         'body': description,
       };
 
-  /// Convenience helper for partial updates / creating a modified copy.
   Course copyWith({
     int? id,
     int? userId,
@@ -53,9 +50,12 @@ class Course {
     );
   }
 
+  /// Courses we generate locally use ids >= 1000 so they don't collide with
+  /// JSONPlaceholder's 1-100 range.
+  bool get isLocalOnly => id >= 1000;
+
   @override
-  bool operator ==(Object other) =>
-      other is Course && other.id == id; // identity by id
+  bool operator ==(Object other) => other is Course && other.id == id;
 
   @override
   int get hashCode => id.hashCode;

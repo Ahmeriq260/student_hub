@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/course.dart';
 
-/// Thrown by [CourseService] when a request fails.
+/// Thrown by [CourseApiService] when an HTTP request fails.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -13,18 +13,15 @@ class ApiException implements Exception {
       statusCode != null ? 'ApiException($statusCode): $message' : message;
 }
 
-/// Service layer for course CRUD against the JSONPlaceholder fake REST API.
+/// Pure HTTP layer for the JSONPlaceholder fake REST API.
+///
+/// **Strict responsibility**: this class makes network requests and returns
+/// typed results. It does NOT cache, merge, retry, or know about local
+/// storage. All that orchestration lives in [CourseRepository].
 ///
 /// API: https://jsonplaceholder.typicode.com
 /// Docs: https://jsonplaceholder.typicode.com/guide
-///
-/// We use the `/posts` resource and treat each post as a Course:
-/// - `title`  → course title
-/// - `body`   → course description
-/// - `userId` → instructor id
-///
-/// All HTTP work lives here — controllers and UI never import `http` directly.
-class CourseService {
+class CourseApiService {
   static const String _baseUrl = 'https://jsonplaceholder.typicode.com';
   static const String _resource = '/posts';
 
@@ -33,11 +30,10 @@ class CourseService {
     'Accept': 'application/json',
   };
 
-  /// Optional injectable client (handy for testing / mocking).
   final http.Client _client;
-  CourseService({http.Client? client}) : _client = client ?? http.Client();
+  CourseApiService({http.Client? client}) : _client = client ?? http.Client();
 
-  /// GET /posts — fetch all courses.
+  /// GET /posts
   Future<List<Course>> fetchCourses({int? limit}) async {
     final uri = Uri.parse('$_baseUrl$_resource');
     try {
@@ -47,7 +43,9 @@ class CourseService {
       final all = decoded
           .map((e) => Course.fromJson(e as Map<String, dynamic>))
           .toList();
-      return limit != null && limit < all.length ? all.take(limit).toList() : all;
+      return limit != null && limit < all.length
+          ? all.take(limit).toList()
+          : all;
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -55,7 +53,7 @@ class CourseService {
     }
   }
 
-  /// GET /posts/{id} — fetch a single course.
+  /// GET /posts/{id}
   Future<Course> fetchCourse(int id) async {
     final uri = Uri.parse('$_baseUrl$_resource/$id');
     try {
@@ -70,10 +68,7 @@ class CourseService {
     }
   }
 
-  /// POST /posts — create a new course.
-  /// Note: JSONPlaceholder fakes the create — it returns id=101 but does NOT
-  /// persist on the server. The controller is responsible for keeping the new
-  /// course in its local list so the UI stays consistent.
+  /// POST /posts — note JSONPlaceholder fakes the create and always returns id=101.
   Future<Course> createCourse({
     required String title,
     required String description,
@@ -102,7 +97,7 @@ class CourseService {
     }
   }
 
-  /// PUT /posts/{id} — full update of a course.
+  /// PUT /posts/{id}
   Future<Course> updateCourse(Course course) async {
     final uri = Uri.parse('$_baseUrl$_resource/${course.id}');
     try {
@@ -114,8 +109,6 @@ class CourseService {
           )
           .timeout(_timeout);
       _ensureOk(response);
-      // For locally-added courses (id > 100), JSONPlaceholder returns 500 on PUT
-      // because it doesn't know that id. The controller handles that case.
       return Course.fromJson(
           jsonDecode(response.body) as Map<String, dynamic>);
     } on ApiException {
@@ -125,7 +118,7 @@ class CourseService {
     }
   }
 
-  /// DELETE /posts/{id} — delete a course.
+  /// DELETE /posts/{id}
   Future<void> deleteCourse(int id) async {
     final uri = Uri.parse('$_baseUrl$_resource/$id');
     try {

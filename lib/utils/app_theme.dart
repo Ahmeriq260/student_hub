@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
 /// Dark-mode theme with neon accents.
-///
-/// The visual identity is: deep near-black backgrounds, soft elevated surfaces,
-/// and electric cyan / magenta highlights for primary actions and focus states.
 class AppTheme {
   AppTheme._();
 
   // Backgrounds
-  static const Color background = Color(0xFF0A0A0F); // near-black
-  static const Color surface = Color(0xFF14141C); // card surface
-  static const Color surfaceElevated = Color(0xFF1C1C28); // input fields, tiles
+  static const Color background = Color(0xFF0A0A0F);
+  static const Color surface = Color(0xFF14141C);
+  static const Color surfaceElevated = Color(0xFF1C1C28);
   static const Color border = Color(0xFF2A2A38);
 
   // Neon palette
@@ -19,21 +16,18 @@ class AppTheme {
   static const Color neonPurple = Color(0xFFB14BFF);
   static const Color neonGreen = Color(0xFF00FFA3);
   static const Color neonOrange = Color(0xFFFF8A3D);
+  static const Color neonAmber = Color(0xFFFFD23D);
 
-  // Primary = neon cyan; accent = neon magenta
   static const Color primary = neonCyan;
   static const Color accent = neonMagenta;
 
-  // Text
   static const Color textPrimary = Color(0xFFF4F4FA);
   static const Color textSecondary = Color(0xFF8E8EA8);
   static const Color textMuted = Color(0xFF5C5C72);
 
-  // Feedback
   static const Color error = Color(0xFFFF5C72);
   static const Color success = neonGreen;
 
-  // Signature gradient — cyan -> magenta sweep
   static const LinearGradient neonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -140,7 +134,7 @@ class AppTheme {
         side: const BorderSide(color: textSecondary, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
-      dialogTheme: DialogTheme(
+dialogTheme: DialogThemeData(
         backgroundColor: surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titleTextStyle: const TextStyle(
@@ -157,7 +151,6 @@ class AppTheme {
     );
   }
 
-  /// Soft neon glow used for buttons, logos and focus indicators.
   static List<BoxShadow> glow(Color color, {double intensity = 0.5}) {
     return [
       BoxShadow(

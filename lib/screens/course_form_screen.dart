@@ -8,9 +8,6 @@ import '../widgets/app_text_field.dart';
 import '../widgets/neon_button.dart';
 
 /// Form to create a new course or edit an existing one.
-///
-/// Pass [existing] for edit mode; leave null for add mode. The form auto
-/// pre-fills fields and switches its title/button label accordingly.
 class CourseFormScreen extends StatefulWidget {
   final Course? existing;
 
@@ -36,7 +33,6 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
         TextEditingController(text: widget.existing?.description ?? '');
     _titleCtrl.addListener(_revalidate);
     _descriptionCtrl.addListener(_revalidate);
-    // Evaluate after first frame so prefilled values are reflected.
     WidgetsBinding.instance.addPostFrameCallback((_) => _revalidate());
   }
 
@@ -68,16 +64,15 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
         description: _descriptionCtrl.text,
       );
     } else {
-      final created = await controller.addCourse(
+      ok = await controller.addCourse(
         title: _titleCtrl.text,
         description: _descriptionCtrl.text,
       );
-      ok = created != null;
     }
 
     if (!mounted) return;
     if (ok) {
-      Navigator.of(context).pop(true); // signal success to caller
+      Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -106,7 +101,6 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header card
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -152,7 +146,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                             Text(
                               isEditing
                                   ? 'Editing course #${widget.existing!.id}'
-                                  : 'Sent as POST to /posts',
+                                  : 'Optimistic insert — added instantly',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.textSecondary,

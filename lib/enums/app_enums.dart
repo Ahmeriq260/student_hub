@@ -18,7 +18,7 @@ enum AuthState {
   error,
 }
 
-/// Subjects offered in the dashboard (the original hardcoded list from v1).
+/// Hardcoded subjects from assignment 1 (kept for the dashboard).
 enum SubjectType {
   mobileAppDev(
     'Mobile App Development',
@@ -52,10 +52,22 @@ enum SubjectType {
   );
 }
 
-/// Generic load state for any async data operation (used by CourseController).
-enum LoadState {
+/// Distinct UI states for the courses screen.
+///
+/// Each maps to a different view in [CoursesScreen] — kept as a finite set
+/// of named states (rather than ad-hoc booleans) so the UI's switch is
+/// exhaustive and intent is obvious at a glance.
+enum CourseListStatus {
   idle,
   loading,
   success,
+  empty,
   error,
+}
+
+/// Where the currently-displayed course data came from.
+enum DataSource {
+  none,
+  remote,
+  cache,
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 
-/// A single line in the live password requirements checklist.
 class PasswordRuleRow extends StatelessWidget {
   final String label;
   final bool satisfied;
